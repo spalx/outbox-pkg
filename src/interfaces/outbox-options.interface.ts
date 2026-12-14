@@ -1,7 +1,5 @@
 import { DataSource } from 'typeorm';
 
-// Turns a stored message into ciphertext and back. Use it when broadcast bodies carry data that must not be
-// stored in plain text.
 export interface OutboxCipher {
   encrypt(text: string): string;
   decrypt(stored: string): string;

@@ -2,7 +2,6 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryColumn } from 'typeorm'
 
 import { OUTBOX_TABLE } from '../constants/outbox.constants';
 
-// A broadcast message still owed to the transport. The row is deleted once the transport accepts it.
 @Entity(OUTBOX_TABLE)
 @Index('IDX_outbox_due', ['next_attempt_at', 'sequence'])
 @Index('IDX_outbox_correlation', ['correlation_id', 'sequence'])

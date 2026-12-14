@@ -14,22 +14,9 @@ import {
 import { OutboxMessage } from './entities/outbox-message.entity';
 import { OutboxActionError } from './errors/outbox-action.error';
 import { OutboxLogger, OutboxOptions } from './interfaces/outbox-options.interface';
+import { OwedRow } from './interfaces/owed-row.interface';
+import { errorMessage } from './utils/error-message';
 
-interface DueRow {
-  id: string;
-  correlation_id: string;
-  action: string;
-  message: string;
-  attempts: number;
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-// Records broadcast messages in the caller's transaction and broadcasts them once that transaction has
-// committed. A message is broadcast only after every earlier message with its correlation id, retried with a
-// growing delay while the transport refuses it, and deleted once the transport accepts it.
 export class Outbox implements IAppPkg {
   private readonly log: OutboxLogger;
   private readonly pollIntervalMs: number;
@@ -80,7 +67,7 @@ export class Outbox implements IAppPkg {
     await this.publishDue();
   }
 
-  // Stops polling and waits for the pass in progress. Messages still owed stay for the next start.
+  // Messages still owed stay for the next start.
   async shutdown(): Promise<void> {
     this.stopped = true;
     if (this.timer) {
@@ -110,8 +97,8 @@ export class Outbox implements IAppPkg {
     );
   }
 
-  // Broadcasts every message that is due, until none is left. Never throws: a message that fails stays owed.
-  // A call during a pass makes that pass run once more, and resolves with it.
+  // Never throws: a message that fails stays owed. A call during a pass makes that pass run once more, and
+  // resolves with it.
   publishDue(): Promise<void> {
     if (this.running) {
       this.rerun = true;
@@ -132,7 +119,6 @@ export class Outbox implements IAppPkg {
     } while (this.rerun && !this.stopped);
   }
 
-  // One batch in one transaction. Returns how many messages the transport accepted.
   private async pass(): Promise<number> {
     let dataSource: DataSource;
     try {
@@ -144,7 +130,7 @@ export class Outbox implements IAppPkg {
 
     try {
       return await dataSource.transaction(async (manager) => {
-        const rows: DueRow[] = await manager.query(
+        const rows: OwedRow[] = await manager.query(
           `SELECT o."id", o."correlation_id", o."action", o."message", o."attempts"
              FROM "${OUTBOX_TABLE}" o
             WHERE o."next_attempt_at" <= now()
@@ -173,7 +159,7 @@ export class Outbox implements IAppPkg {
     }
   }
 
-  private async publish(manager: EntityManager, row: DueRow): Promise<boolean> {
+  private async publish(manager: EntityManager, row: OwedRow): Promise<boolean> {
     try {
       const message = CorrelatedMessage.fromObject(JSON.parse(this.open(row.message)));
       await transportService.broadcast(message);

@@ -1,6 +1,6 @@
 {
   "name": "@spalx/outbox-pkg",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A transactional outbox for services on @spalx/transport-pkg: records broadcast messages in the caller's TypeORM transaction and publishes them after commit, in order per correlation id, with retries.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
