@@ -98,6 +98,8 @@ describe('the outbox on PostgreSQL', { skip: !url && 'OUTBOX_TEST_DATABASE_URL i
       box.insert(manager, [message('c-1', { n: 1 }), message('c-1', { n: 2 }), message('c-2')])
     );
     await box.publishDue();
+    // The next poll, while c-1's first message still waits for its retry.
+    await box.publishDue();
 
     assert.deepEqual(
       sent.map((m) => m.correlation_id),

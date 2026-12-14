@@ -232,11 +232,14 @@ describe('Outbox', () => {
 
     await record(box, message('c-1', OTHER_ACTION), message('c-1', ACTION), message('c-2', ACTION));
     await box.publishDue();
+    // The next poll, while c-1's first message still waits for its retry.
+    await box.publishDue();
 
     assert.deepEqual(
       world.broadcasts.map((m) => [m.correlation_id, m.action]),
       [['c-2', ACTION]]
     );
+    assert.equal(world.rows.length, 2);
 
     world.now = world.rows[0].next_attempt_at;
     await box.publishDue();
@@ -248,6 +251,32 @@ describe('Outbox', () => {
         ['c-1', OTHER_ACTION],
         ['c-1', ACTION],
       ]
+    );
+  });
+
+  it('stops at the first message the transport refuses, so a broken transport costs one attempt per pass', async () => {
+    const box = outbox();
+    world.failAll = true;
+    let attempts = 0;
+    world.onBroadcast = async () => {
+      attempts++;
+    };
+
+    await record(box, message('c-1'), message('c-2'), message('c-3'));
+    await box.publishDue();
+
+    assert.equal(attempts, 1);
+    assert.deepEqual(
+      world.rows.map((row) => row.attempts),
+      [1, 0, 0]
+    );
+
+    world.failAll = false;
+    await box.publishDue();
+
+    assert.deepEqual(
+      world.broadcasts.map((m) => m.correlation_id),
+      ['c-2', 'c-3']
     );
   });
 

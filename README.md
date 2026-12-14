@@ -13,7 +13,9 @@ the transport refuses it, and deletes the row once the transport accepts it.
 - **Prompt:** call `publishDue()` after commit and the message is broadcast at once. A poll, every second by
   default, picks up anything left over, including what was owed when the service last stopped.
 - **Retried:** a failed broadcast is retried after 1s, 2s, 4s… up to 5 minutes between attempts, and never dropped.
-  Each failure is logged with the action, correlation id and attempt, never with the body.
+  Each failure is logged with the action, correlation id and attempt, never with the body. A failure ends the pass:
+  the other owed messages are tried on the next poll, so a transport that is down costs one send timeout per pass,
+  not one per message.
 - **At least once:** if the process stops after the transport accepted a message but before its row was deleted,
   the message is broadcast again with the same `id`.
 - **Private:** pass a cipher and bodies are stored encrypted. Rows are deleted once broadcast.

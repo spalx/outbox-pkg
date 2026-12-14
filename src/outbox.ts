@@ -158,11 +158,12 @@ export class Outbox implements IAppPkg {
           [this.batchSize]
         );
 
+        // Stops at the first message the transport refuses: a transport that is down would otherwise hold the pass,
+        // and every caller waiting on it, for one timeout per message. The rest are tried on the next pass.
         let published = 0;
         for (const row of rows) {
-          if (await this.publish(manager, row)) {
-            published++;
-          }
+          if (!(await this.publish(manager, row))) break;
+          published++;
         }
         return published;
       });
