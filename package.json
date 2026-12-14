@@ -1,0 +1,32 @@
+{
+  "name": "@spalx/outbox-pkg",
+  "version": "1.0.0",
+  "description": "A transactional outbox for services on @spalx/transport-pkg: records broadcast messages in the caller's TypeORM transaction and publishes them after commit, in order per correlation id, with retries.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && tsc -p test && node --test 'test/*.test.ts'",
+    "prepare": "npm run build"
+  },
+  "peerDependencies": {
+    "@spalx/app-life-cycle-pkg": "^1.1.0",
+    "@spalx/common-loggers-pkg": "^1.0.5",
+    "@spalx/transport-pkg": "^1.5.0",
+    "typeorm": "^1.1.1"
+  },
+  "devDependencies": {
+    "@spalx/app-life-cycle-pkg": "1.1.0",
+    "@spalx/common-loggers-pkg": "1.0.5",
+    "@spalx/transport-pkg": "1.5.0",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "typeorm": "1.1.1",
+    "typescript": "^6.0.3"
+  }
+}
